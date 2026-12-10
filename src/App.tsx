@@ -5,6 +5,8 @@ import {
   AnimatePresence,
   useScroll,
   useSpring,
+  useTransform,
+  useReducedMotion,
   type MotionStyle,
 } from "framer-motion";
 import { wedding as w, type GalleryItem } from "./data";
@@ -21,6 +23,10 @@ const text = {
     galleryPause: "चित्रफीत थांबवा",
     galleryReduced: "कमी हालचालीच्या सेटिंगमुळे चित्रफीत बंद",
     scrollDown: "खाली स्क्रोल करून सोहळ्याचे तपशील पहा",
+    openingTitle: "धनाजी ♥ साक्षी",
+    openingSubtitle: "शुभविवाह सोहळा",
+    lightboxPrev: "मागील छायाचित्र",
+    lightboxNext: "पुढील छायाचित्र",
     weds: "व",
     scratchTitle: "शुभ तारीख पाहण्यासाठी टॅप किंवा स्क्रॅच करा",
     scratchTap: "✨ टॅप करून तारीख पहा",
@@ -63,6 +69,10 @@ const text = {
     galleryPause: "Pause slideshow",
     galleryReduced: "Slideshow off for reduced motion",
     scrollDown: "Scroll to explore the wedding details",
+    openingTitle: "Dhanaji ♥ Sakshi",
+    openingSubtitle: "Wedding Celebration",
+    lightboxPrev: "Previous image",
+    lightboxNext: "Next image",
     weds: "weds",
     scratchTitle: "Tap or Scratch the Golden Card to Reveal the Wedding Date",
     scratchTap: "✨ Tap to Scratch & Reveal Date",
@@ -141,6 +151,14 @@ const GoldDivider = () => (
     <span className="line" />
     <span className="gem">❖</span>
     <span className="line" />
+  </div>
+);
+
+const WeddingParticles = ({ className = "" }: { className?: string }) => (
+  <div className={`wedding-particles ${className}`} aria-hidden="true">
+    {Array.from({ length: 8 }, (_, index) => (
+      <span className="wedding-particle" key={index} />
+    ))}
   </div>
 );
 
@@ -433,23 +451,27 @@ const SlideSection = ({
   className?: string;
   style?: MotionStyle;
   id?: string;
-}) => (
-  <motion.section
-    id={id}
-    className={className}
-    style={style}
-    initial={{ y: 18 }}
-    whileInView={{ y: 0 }}
-    viewport={{ once: true, amount: 0.05 }}
-    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-  >
-    {children}
-  </motion.section>
-);
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+  return (
+    <motion.section
+      id={id}
+      className={className}
+      style={style}
+      initial={{ opacity: prefersReducedMotion ? 1 : 0, y: prefersReducedMotion ? 0 : 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.section>
+  );
+};
 
 const Countdown = ({ lang, targetDate }: { lang: "mr" | "en"; targetDate: string }) => {
   const [now, setNow] = useState(Date.now());
   const t = text[lang];
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -476,15 +498,15 @@ const Countdown = ({ lang, targetDate }: { lang: "mr" | "en"; targetDate: string
             <motion.div
               key={unit}
               className="count-tile"
-              initial={{ y: 16 }}
-              whileInView={{ y: 0 }}
+              initial={{ opacity: prefersReducedMotion ? 1 : 0, y: prefersReducedMotion ? 0 : 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.08, duration: 0.5 }}
-              whileHover={{ y: -6, rotateX: 10, scale: 1.05 }}
+              whileHover={prefersReducedMotion ? undefined : { y: -6, rotateX: 10, scale: 1.05 }}
             >
               <motion.b
                 key={parts ? parts[index] : "dash"}
-                initial={{ rotateX: -70, opacity: 0.4 }}
+                initial={prefersReducedMotion ? false : { rotateX: -70, opacity: 0.4 }}
                 animate={{ rotateX: 0, opacity: 1 }}
                 transition={{ duration: 0.35 }}
               >
@@ -512,18 +534,22 @@ export default function App() {
   const [audioAvailable, setAudioAvailable] = useState(true);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
+  const [lightboxDirection, setLightboxDirection] = useState(0);
   const [activeSlide, setActiveSlide] = useState(0);
   const [galleryPaused, setGalleryPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [compactViewport, setCompactViewport] = useState(false);
   const [varmalaPlayId, setVarmalaPlayId] = useState(1);
   const [blessingCount, setBlessingCount] = useState(108);
   const [hasBlessed, setHasBlessed] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const audio = useRef<HTMLAudioElement>(null);
   const t = text[lang];
+  const prefersReducedMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 24 });
+  const heroParallax = useTransform(scrollYProgress, [0, 1], [10, -10]);
 
   useEffect(() => {
     const revealImage = (image: HTMLImageElement) => {
@@ -554,9 +580,27 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const viewport = window.matchMedia("(max-width: 599px)");
+    const onChange = (event: MediaQueryListEvent) => setCompactViewport(event.matches);
+    setCompactViewport(viewport.matches);
+    viewport.addEventListener("change", onChange);
+    return () => viewport.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
     if (!lightbox) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "Escape") {
+        setLightbox(null);
+        return;
+      }
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const direction = e.key === "ArrowRight" ? 1 : -1;
+      const currentIndex = w.gallery.findIndex((item) => item.src === lightbox.src);
+      const nextIndex = (currentIndex + direction + w.gallery.length) % w.gallery.length;
+      setLightboxDirection(direction);
+      setLightbox(w.gallery[nextIndex]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -696,6 +740,14 @@ export default function App() {
       : `Wedding Invitation | ${w.groom.prefix.en} ${w.groom.name.en} ${t.weds} ${w.bride.prefix.en} ${w.bride.name.en}\n${w.muhuratText.en}\nVenue: ${w.venue.name.en}, ${w.venue.address.en}\n${location.href}`;
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
+  const moveLightbox = (direction: -1 | 1) => {
+    if (!lightbox) return;
+    const currentIndex = w.gallery.findIndex((item) => item.src === lightbox.src);
+    const nextIndex = (currentIndex + direction + w.gallery.length) % w.gallery.length;
+    setLightboxDirection(direction);
+    setLightbox(w.gallery[nextIndex]);
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <audio
@@ -790,12 +842,28 @@ export default function App() {
       {/* STAGE 2: Royal Velvet Curtains */}
       {stage === "curtain" && (
         <div className="screen curtain-stage" onClick={handleCurtainTap}>
+          <WeddingParticles className="opening-particles" />
           <div className="curtain-backdrop">
             <Logo />
-            <p className="curtain-preview-names">
-              {w.groom.prefix[lang]} {w.groom.name[lang]} {t.weds} {w.bride.prefix[lang]}{" "}
-              {w.bride.name[lang]}
-            </p>
+            <div className="opening-title-lockup">
+              <motion.p
+                className="curtain-preview-names"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 16, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.8, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {w.groom.prefix[lang]} {w.groom.name[lang]} ♥ {w.bride.prefix[lang]}{" "}
+                {w.bride.name[lang]}
+              </motion.p>
+              <motion.p
+                className="opening-subtitle"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {t.openingSubtitle}
+              </motion.p>
+            </div>
           </div>
 
           <motion.div
@@ -837,7 +905,7 @@ export default function App() {
         <div className="screen intro-stage">
           <motion.div
             className="intro-card"
-            initial={{ opacity: 0, scale: 0.92, y: 24 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.92, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           >
@@ -897,7 +965,7 @@ export default function App() {
       {/* STAGE 4: Clean Editorial Cards (Zero Cluttered Background Images!) */}
       {stage === "card" && (
         <motion.main
-          initial={{ opacity: 0, y: 24 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
         >
@@ -918,7 +986,21 @@ export default function App() {
 
           {/* Slide 1: Hero Card */}
           <SlideSection className="hero-clean">
-            <div className="clean-card-panel">
+            <motion.div
+              className="hero-parallax"
+              style={{ y: prefersReducedMotion || compactViewport ? 0 : heroParallax }}
+            >
+              <div className="clean-card-panel hero-card-panel">
+              <WeddingParticles className="hero-particles" />
+              <motion.p
+                className="hero-title"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {t.openingTitle}
+              </motion.p>
               <div className="blessings">
                 {w.blessings.map((b, i) => (
                   <AnimatedWords key={b.en} text={b[lang]} as="span" delay={i * 0.1} />
@@ -976,7 +1058,8 @@ export default function App() {
               <a className="scroll-cue" href="#wedding-details" onClick={() => setAuto(false)}>
                 {t.scrollDown} <span aria-hidden="true">↓</span>
               </a>
-            </div>
+              </div>
+            </motion.div>
           </SlideSection>
 
           {/* Slide 2: Muhurat Card with Couple Image (single crisp image, no nested duplicate!) */}
@@ -1397,7 +1480,14 @@ export default function App() {
                     type="button"
                     key={item.src}
                     className={`coverflow-card ${isActive ? "active" : ""}`}
-                    onClick={() => (isActive ? setLightbox(item) : setActiveSlide(idx))}
+                    onClick={() => {
+                      if (isActive) {
+                        setLightboxDirection(0);
+                        setLightbox(item);
+                      } else {
+                        setActiveSlide(idx);
+                      }
+                    }}
                     aria-label={`${item.caption[lang]}${isActive ? (lang === "mr" ? " — मोठा फोटो पाहा" : " — open image") : ""}`}
                     animate={{
                       x: offset * 125,
@@ -1612,13 +1702,46 @@ export default function App() {
               transition={{ type: "spring", stiffness: 200, damping: 20 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <img
-                src={encodeURI(lightbox.src)}
-                alt={lightbox.caption[lang]}
-                decoding="async"
-              />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.img
+                  key={lightbox.src}
+                  src={encodeURI(lightbox.src)}
+                  alt={lightbox.caption[lang]}
+                  decoding="async"
+                  initial={prefersReducedMotion ? false : {
+                    opacity: 0,
+                    x: lightboxDirection * 22,
+                    scale: 0.98,
+                  }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: lightboxDirection * -22, scale: 0.98 }
+                  }
+                  transition={{ duration: 0.24, ease: "easeOut" }}
+                />
+              </AnimatePresence>
               <p>{lightbox.caption[lang]}</p>
               <span className="lightbox-sub">{lightbox.subtitle[lang]}</span>
+              <div className="lightbox-navigation">
+                <button
+                  type="button"
+                  className="mini-nav"
+                  onClick={() => moveLightbox(-1)}
+                  aria-label={t.lightboxPrev}
+                >
+                  ‹ {t.prev}
+                </button>
+                <button
+                  type="button"
+                  className="mini-nav"
+                  onClick={() => moveLightbox(1)}
+                  aria-label={t.lightboxNext}
+                >
+                  {t.next} ›
+                </button>
+              </div>
               <button className="gold" onClick={() => setLightbox(null)}>
                 {t.close}
               </button>
