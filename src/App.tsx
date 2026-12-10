@@ -14,6 +14,9 @@ const text = {
   mr: {
     doorHint: "प्रवेशासाठी स्पर्श करा • किंवा आपोआप उघडेल",
     curtainHint: "पडदे उघडण्यासाठी स्पर्श करा",
+    musicPlay: "♫ संगीत सुरू करा",
+    musicPause: "♫ संगीत थांबवा",
+    musicUnavailable: "संगीत उपलब्ध नाही",
     weds: "संग",
     scratchTitle: "शुभ तारीख पाहण्यासाठी टॅप किंवा स्क्रॅच करा",
     scratchTap: "✨ टॅप करून तारीख पहा",
@@ -49,6 +52,9 @@ const text = {
   en: {
     doorHint: "Tap anywhere to enter • or opening automatically",
     curtainHint: "Tap anywhere to part the royal curtains",
+    musicPlay: "♫ Play music",
+    musicPause: "♫ Pause music",
+    musicUnavailable: "Music unavailable",
     weds: "weds",
     scratchTitle: "Tap or Scratch the Golden Card to Reveal the Wedding Date",
     scratchTap: "✨ Tap to Scratch & Reveal Date",
@@ -431,13 +437,14 @@ const SlideSection = ({
 );
 
 export default function App() {
-  const [lang, setLang] = useState<"mr" | "en">("en");
+  const [lang, setLang] = useState<"mr" | "en">("mr");
   const [stage, setStage] = useState<"door" | "curtain" | "intro" | "card">("door");
   const [openingDoor, setOpeningDoor] = useState(false);
   const [partingCurtains, setPartingCurtains] = useState(false);
   const [dateRevealed, setDateRevealed] = useState(false);
   const [auto, setAuto] = useState(false);
   const [audioAvailable, setAudioAvailable] = useState(true);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -539,18 +546,33 @@ export default function App() {
     };
   }, [auto]);
 
+  const startMusic = () => {
+    if (!audioAvailable) return;
+    audio.current?.play().catch(() => setAudioAvailable(false));
+  };
+
+  const toggleMusic = () => {
+    const player = audio.current;
+    if (!player) return;
+    if (isAudioPlaying) {
+      player.pause();
+    } else {
+      startMusic();
+    }
+  };
+
   const handleDoorTap = () => {
-    if (audioAvailable) audio.current?.play().catch(() => {});
+    startMusic();
     if (!openingDoor) setOpeningDoor(true);
   };
 
   const handleCurtainTap = () => {
-    if (audioAvailable) audio.current?.play().catch(() => {});
+    startMusic();
     if (!partingCurtains) setPartingCurtains(true);
   };
 
   const enterFullCard = () => {
-    if (audioAvailable) audio.current?.play().catch(() => {});
+    startMusic();
     setStage("card");
     window.scrollTo(0, 0);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -593,8 +615,11 @@ export default function App() {
         ref={audio}
         src={w.song}
         loop
+        onPlay={() => setIsAudioPlaying(true)}
+        onPause={() => setIsAudioPlaying(false)}
         onError={() => {
           setAudioAvailable(false);
+          setIsAudioPlaying(false);
         }}
       />
 
@@ -603,7 +628,15 @@ export default function App() {
       )}
 
       {/* Only English / Marathi option in top nav */}
-      <nav aria-label="Language switch">
+      <nav aria-label="Language and music controls">
+        <button
+          type="button"
+          onClick={toggleMusic}
+          disabled={!audioAvailable}
+          aria-pressed={isAudioPlaying}
+        >
+          {audioAvailable ? (isAudioPlaying ? t.musicPause : t.musicPlay) : t.musicUnavailable}
+        </button>
         <button onClick={() => setLang(lang === "mr" ? "en" : "mr")}>
           {lang === "mr" ? "English" : "मराठी"}
         </button>
@@ -656,6 +689,7 @@ export default function App() {
             className="skip"
             onClick={(e) => {
               e.stopPropagation();
+              startMusic();
               setOpeningDoor(false);
               setStage("curtain");
             }}

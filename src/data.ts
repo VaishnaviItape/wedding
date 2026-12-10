@@ -387,7 +387,7 @@ export const wedding = {
     en: "॥ All Jadhav & Kadam Families ॥",
   },
 
-  song: "audio/mangal-rang.mp3",
+  song: "/audio/wedding-song.mp3",
   songTitle: {
     mr: "के तेरा मेरा रंग है (मंगल रंग)",
     en: "Mangal Rang — Ke Tera Mera Rang Hai",
