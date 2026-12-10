@@ -17,6 +17,10 @@ const text = {
     musicPlay: "♫ संगीत सुरू करा",
     musicPause: "♫ संगीत थांबवा",
     musicUnavailable: "संगीत उपलब्ध नाही",
+    galleryPlay: "चित्रफीत सुरू करा",
+    galleryPause: "चित्रफीत थांबवा",
+    galleryReduced: "कमी हालचालीच्या सेटिंगमुळे चित्रफीत बंद",
+    scrollDown: "खाली स्क्रोल करून सोहळ्याचे तपशील पहा",
     weds: "संग",
     scratchTitle: "शुभ तारीख पाहण्यासाठी टॅप किंवा स्क्रॅच करा",
     scratchTap: "✨ टॅप करून तारीख पहा",
@@ -50,11 +54,15 @@ const text = {
     next: "पुढील",
   },
   en: {
-    doorHint: "Tap to enter & start music • or opening automatically",
+    doorHint: "Tap to enter and start the music",
     curtainHint: "Tap anywhere to part the royal curtains",
     musicPlay: "♫ Play music",
     musicPause: "♫ Pause music",
     musicUnavailable: "Music unavailable",
+    galleryPlay: "Play slideshow",
+    galleryPause: "Pause slideshow",
+    galleryReduced: "Slideshow off for reduced motion",
+    scrollDown: "Scroll to explore the wedding details",
     weds: "weds",
     scratchTitle: "Tap or Scratch the Golden Card to Reveal the Wedding Date",
     scratchTap: "✨ Tap to Scratch & Reveal Date",
@@ -419,12 +427,15 @@ const SlideSection = ({
   children,
   className = "",
   style,
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
   style?: MotionStyle;
+  id?: string;
 }) => (
   <motion.section
+    id={id}
     className={className}
     style={style}
     initial={{ y: 18 }}
@@ -436,6 +447,61 @@ const SlideSection = ({
   </motion.section>
 );
 
+const Countdown = ({ lang, targetDate }: { lang: "mr" | "en"; targetDate: string }) => {
+  const [now, setNow] = useState(Date.now());
+  const t = text[lang];
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const date = new Date(targetDate);
+  const left = Number.isNaN(date.getTime()) ? null : date.getTime() - now;
+  const parts =
+    left !== null && left > 0
+      ? [left / 864e5, (left / 36e5) % 24, (left / 6e4) % 60, (left / 1e3) % 60].map((n) =>
+          String(Math.floor(n)).padStart(2, "0")
+        )
+      : null;
+
+  return (
+    <SlideSection className="countdown-section" id="wedding-details">
+      <AnimatedWords text={t.count} as="h2" />
+      {left !== null && left <= 0 ? (
+        <p className="big">{t.done}</p>
+      ) : (
+        <div className="count" role="timer" aria-label={t.count}>
+          {t.units.map((unit, index) => (
+            <motion.div
+              key={unit}
+              className="count-tile"
+              initial={{ y: 16 }}
+              whileInView={{ y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.08, duration: 0.5 }}
+              whileHover={{ y: -6, rotateX: 10, scale: 1.05 }}
+            >
+              <motion.b
+                key={parts ? parts[index] : "dash"}
+                initial={{ rotateX: -70, opacity: 0.4 }}
+                animate={{ rotateX: 0, opacity: 1 }}
+                transition={{ duration: 0.35 }}
+              >
+                {parts ? parts[index] : "--"}
+              </motion.b>
+              <span>{unit}</span>
+            </motion.div>
+          ))}
+        </div>
+      )}
+      <a className="gold cal-btn" href={w.calendarUrl} target="_blank" rel="noreferrer">
+        📅 {t.cal}
+      </a>
+    </SlideSection>
+  );
+};
+
 export default function App() {
   const [lang, setLang] = useState<"mr" | "en">("en");
   const [stage, setStage] = useState<"door" | "curtain" | "intro" | "card">("door");
@@ -445,9 +511,10 @@ export default function App() {
   const [auto, setAuto] = useState(false);
   const [audioAvailable, setAudioAvailable] = useState(true);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
-  const [now, setNow] = useState(Date.now());
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [galleryPaused, setGalleryPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [varmalaPlayId, setVarmalaPlayId] = useState(1);
   const [blessingCount, setBlessingCount] = useState(108);
   const [hasBlessed, setHasBlessed] = useState(false);
@@ -457,11 +524,6 @@ export default function App() {
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 24 });
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
 
   useEffect(() => {
     const revealImage = (image: HTMLImageElement) => {
@@ -482,6 +544,14 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    setReducedMotion(preference.matches);
+    preference.addEventListener("change", onChange);
+    return () => preference.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -528,12 +598,19 @@ export default function App() {
 
   // Auto-advance photo carousel
   useEffect(() => {
-    if (stage !== "card" || lightbox) return;
+    if (
+      stage !== "card" ||
+      lightbox ||
+      galleryPaused ||
+      reducedMotion
+    ) {
+      return;
+    }
     const id = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % w.gallery.length);
     }, 3600);
     return () => clearInterval(id);
-  }, [stage, lightbox]);
+  }, [stage, lightbox, galleryPaused, reducedMotion]);
 
   // Default auto-scroll once full card opens
   useEffect(() => {
@@ -566,10 +643,6 @@ export default function App() {
     if (!audioAvailable) return;
     audio.current?.play().catch(() => setIsAudioPlaying(false));
   };
-
-  useEffect(() => {
-    startMusic();
-  }, []);
 
   const toggleMusic = () => {
     const player = audio.current;
@@ -617,16 +690,10 @@ export default function App() {
     }
   };
 
-  const date = w.dateISO ? new Date(w.dateISO) : null;
-  const left = date ? date.getTime() - now : null;
-  const parts =
-    left !== null && left > 0
-      ? [left / 864e5, (left / 36e5) % 24, (left / 6e4) % 60, (left / 1e3) % 60].map((n) =>
-          String(Math.floor(n)).padStart(2, "0")
-        )
-      : null;
-
-  const shareText = `सस्नेह निमंत्रण | शुभविवाह: ${w.groom.name.mr} ♥ ${w.bride.name.mr}\n${w.muhuratText.mr}\nस्थळ: ${w.venue.name.mr}, ${w.venue.address.mr}\n${location.href}`;
+  const shareText =
+    lang === "mr"
+      ? `सस्नेह निमंत्रण | शुभविवाह: ${w.groom.name.mr} ♥ ${w.bride.name.mr}\n${w.muhuratText.mr}\nस्थळ: ${w.venue.name.mr}, ${w.venue.address.mr}\n${location.href}`
+      : `Wedding Invitation | ${w.groom.name.en} weds ${w.bride.name.en}\n${w.muhuratText.en}\nVenue: ${w.venue.name.en}, ${w.venue.address.en}\n${location.href}`;
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (
@@ -634,9 +701,8 @@ export default function App() {
       <audio
         ref={audio}
         src={w.song}
-        autoPlay
         loop
-        preload="auto"
+        preload="none"
         onPlay={() => setIsAudioPlaying(true)}
         onPause={() => setIsAudioPlaying(false)}
         onError={() => {
@@ -896,6 +962,9 @@ export default function App() {
               </div>
 
               <Logo />
+              <a className="scroll-cue" href="#wedding-details" onClick={() => setAuto(false)}>
+                {t.scrollDown} <span aria-hidden="true">↓</span>
+              </a>
             </div>
           </SlideSection>
 
@@ -929,39 +998,7 @@ export default function App() {
           </SlideSection>
 
           {/* Slide 3: Live Countdown + Save to Calendar */}
-          <SlideSection className="countdown-section">
-            <AnimatedWords text={t.count} as="h2" />
-            {left !== null && left <= 0 ? (
-              <p className="big">{t.done}</p>
-            ) : (
-              <div className="count">
-                {t.units.map((u, i) => (
-                  <motion.div
-                    key={u}
-                    className="count-tile"
-                    initial={{ y: 16 }}
-                    whileInView={{ y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08, duration: 0.5 }}
-                    whileHover={{ y: -6, rotateX: 10, scale: 1.05 }}
-                  >
-                    <motion.b
-                      key={parts ? parts[i] : "dash"}
-                      initial={{ rotateX: -70, opacity: 0.4 }}
-                      animate={{ rotateX: 0, opacity: 1 }}
-                      transition={{ duration: 0.35 }}
-                    >
-                      {parts ? parts[i] : "--"}
-                    </motion.b>
-                    <span>{u}</span>
-                  </motion.div>
-                ))}
-              </div>
-            )}
-            <a className="gold cal-btn" href={w.calendarUrl} target="_blank" rel="noreferrer">
-              📅 {t.cal}
-            </a>
-          </SlideSection>
+          <Countdown lang={lang} targetDate={w.dateISO} />
 
           {/* Slide 4: Lotus Poster — आपले नम्र Placed On Top of Lotus.jpg */}
           <SlideSection className="clean-section">
@@ -1330,7 +1367,12 @@ export default function App() {
           <SlideSection className="gallery-section">
             <AnimatedWords text={t.gal} as="h2" />
 
-            <div className="coverflow-stage" aria-label="Wedding photo carousel">
+            <div
+              className="coverflow-stage"
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={t.gal}
+            >
               {w.gallery.map((item, idx) => {
                 const total = w.gallery.length;
                 let offset = idx - activeSlide;
@@ -1345,6 +1387,7 @@ export default function App() {
                     key={item.src}
                     className={`coverflow-card ${isActive ? "active" : ""}`}
                     onClick={() => (isActive ? setLightbox(item) : setActiveSlide(idx))}
+                    aria-label={`${item.caption[lang]}${isActive ? (lang === "mr" ? " — मोठा फोटो पाहा" : " — open image") : ""}`}
                     animate={{
                       x: offset * 125,
                       scale: isActive ? 1 : Math.max(0.68, 1 - abs * 0.18),
@@ -1355,7 +1398,12 @@ export default function App() {
                     transition={{ type: "spring", stiffness: 180, damping: 22 }}
                     style={{ transformStyle: "preserve-3d" }}
                   >
-                    <img src={encodeURI(item.src)} alt={item.caption[lang]} />
+                    <img
+                      src={encodeURI(item.src)}
+                      alt={item.caption[lang]}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <div className="coverflow-caption">
                       <strong>{item.caption[lang]}</strong>
                       <span>{item.subtitle[lang]}</span>
@@ -1366,6 +1414,15 @@ export default function App() {
             </div>
 
             <div className="coverflow-controls">
+              <button
+                type="button"
+                className="mini-nav"
+                onClick={() => setGalleryPaused((paused) => !paused)}
+                aria-pressed={!galleryPaused && !reducedMotion}
+                disabled={reducedMotion}
+              >
+                {reducedMotion ? t.galleryReduced : galleryPaused ? t.galleryPlay : t.galleryPause}
+              </button>
               <button
                 type="button"
                 className="mini-nav"
@@ -1382,6 +1439,7 @@ export default function App() {
                     key={item.src}
                     className={idx === activeSlide ? "dot active" : "dot"}
                     aria-label={item.caption[lang]}
+                    aria-current={idx === activeSlide ? "true" : undefined}
                     onClick={() => setActiveSlide(idx)}
                   />
                 ))}
@@ -1543,7 +1601,11 @@ export default function App() {
               transition={{ type: "spring", stiffness: 200, damping: 20 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <img src={encodeURI(lightbox.src)} alt={lightbox.caption[lang]} />
+              <img
+                src={encodeURI(lightbox.src)}
+                alt={lightbox.caption[lang]}
+                decoding="async"
+              />
               <p>{lightbox.caption[lang]}</p>
               <span className="lightbox-sub">{lightbox.subtitle[lang]}</span>
               <button className="gold" onClick={() => setLightbox(null)}>
