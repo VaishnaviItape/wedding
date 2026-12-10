@@ -464,6 +464,22 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const revealImage = (image: HTMLImageElement) => {
+      image.classList.add("image-reveal");
+    };
+    const handleImageLoad = (event: Event) => {
+      if (event.target instanceof HTMLImageElement) revealImage(event.target);
+    };
+
+    document.addEventListener("load", handleImageLoad, true);
+    document.querySelectorAll("img").forEach((image) => {
+      if (image.complete && image.naturalWidth > 0) revealImage(image);
+    });
+
+    return () => document.removeEventListener("load", handleImageLoad, true);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
