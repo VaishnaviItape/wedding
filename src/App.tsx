@@ -12,7 +12,7 @@ import "./style.css";
 
 const text = {
   mr: {
-    doorHint: "प्रवेशासाठी स्पर्श करा • किंवा आपोआप उघडेल",
+    doorHint: "प्रवेशासाठी स्पर्श करा • संगीत सुरू होईल",
     curtainHint: "पडदे उघडण्यासाठी स्पर्श करा",
     musicPlay: "♫ संगीत सुरू करा",
     musicPause: "♫ संगीत थांबवा",
@@ -50,7 +50,7 @@ const text = {
     next: "पुढील",
   },
   en: {
-    doorHint: "Tap anywhere to enter • or opening automatically",
+    doorHint: "Tap to enter & start music • or opening automatically",
     curtainHint: "Tap anywhere to part the royal curtains",
     musicPlay: "♫ Play music",
     musicPause: "♫ Pause music",
@@ -548,8 +548,12 @@ export default function App() {
 
   const startMusic = () => {
     if (!audioAvailable) return;
-    audio.current?.play().catch(() => setAudioAvailable(false));
+    audio.current?.play().catch(() => setIsAudioPlaying(false));
   };
+
+  useEffect(() => {
+    startMusic();
+  }, []);
 
   const toggleMusic = () => {
     const player = audio.current;
@@ -627,7 +631,7 @@ export default function App() {
         <motion.div className="scroll-progress" style={{ scaleX }} aria-hidden="true" />
       )}
 
-      {/* Only English / Marathi option in top nav */}
+      {/* Language and music controls */}
       <nav aria-label="Language and music controls">
         <button
           type="button"
