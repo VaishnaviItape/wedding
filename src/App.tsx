@@ -634,7 +634,9 @@ export default function App() {
       <audio
         ref={audio}
         src={w.song}
+        autoPlay
         loop
+        preload="auto"
         onPlay={() => setIsAudioPlaying(true)}
         onPause={() => setIsAudioPlaying(false)}
         onError={() => {
