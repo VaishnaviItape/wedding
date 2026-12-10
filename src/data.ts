@@ -41,7 +41,7 @@ export const wedding = {
   } as FamilyDetail,
 
   bride: {
-    prefix: { mr: "चि. सौ. कां.", en: "Chi. Sau. Kan." },
+    prefix: { mr: "सौ. कां.", en: "Sau. Kan." },
     name: { mr: "साक्षी", en: "Sakshi" },
     relation: {
       mr: "श्री. उमेश रामचंद्र कदम रा. जत, ता. जत, जि. सांगली यांची ज्येष्ठ सुकन्या",

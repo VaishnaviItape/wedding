@@ -298,6 +298,13 @@ nav button,
   color: var(--claret);
 }
 
+.intro-name-prefix {
+  color: var(--sage);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 :lang(en) .calligraphy-name {
   font-family: "Great Vibes", "Cormorant Garamond", cursive;
   font-size: clamp(44px, 10vw, 60px);

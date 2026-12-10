@@ -692,8 +692,8 @@ export default function App() {
 
   const shareText =
     lang === "mr"
-      ? `सस्नेह निमंत्रण | शुभविवाह: ${w.groom.name.mr} ♥ ${w.bride.name.mr}\n${w.muhuratText.mr}\nस्थळ: ${w.venue.name.mr}, ${w.venue.address.mr}\n${location.href}`
-      : `Wedding Invitation | ${w.groom.name.en} weds ${w.bride.name.en}\n${w.muhuratText.en}\nVenue: ${w.venue.name.en}, ${w.venue.address.en}\n${location.href}`;
+      ? `सस्नेह निमंत्रण | शुभविवाह: ${w.groom.prefix.mr} ${w.groom.name.mr} ${t.weds} ${w.bride.prefix.mr} ${w.bride.name.mr}\n${w.muhuratText.mr}\nस्थळ: ${w.venue.name.mr}, ${w.venue.address.mr}\n${location.href}`
+      : `Wedding Invitation | ${w.groom.prefix.en} ${w.groom.name.en} ${t.weds} ${w.bride.prefix.en} ${w.bride.name.en}\n${w.muhuratText.en}\nVenue: ${w.venue.name.en}, ${w.venue.address.en}\n${location.href}`;
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (
@@ -793,7 +793,8 @@ export default function App() {
           <div className="curtain-backdrop">
             <Logo />
             <p className="curtain-preview-names">
-              {w.groom.name[lang]} {t.weds} {w.bride.name[lang]}
+              {w.groom.prefix[lang]} {w.groom.name[lang]} {t.weds} {w.bride.prefix[lang]}{" "}
+              {w.bride.name[lang]}
             </p>
           </div>
 
@@ -846,6 +847,11 @@ export default function App() {
 
             <div className="intro-couple-lockup">
               <AnimatedWords
+                text={w.groom.prefix[lang]}
+                className="intro-name-prefix"
+                as="span"
+              />
+              <AnimatedWords
                 text={w.groom.name[lang]}
                 className="calligraphy-name"
                 as="h1"
@@ -859,6 +865,11 @@ export default function App() {
               >
                 {t.weds}
               </motion.span>
+              <AnimatedWords
+                text={w.bride.prefix[lang]}
+                className="intro-name-prefix"
+                as="span"
+              />
               <AnimatedWords
                 text={w.bride.name[lang]}
                 className="calligraphy-name"
