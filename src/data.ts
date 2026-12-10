@@ -396,7 +396,7 @@ export const wedding = {
   company: {
     name: "VISHNU Software Solutions",
     tagline: "Innovating Your Digital Future",
-    phones: ["+91 9307829005", "+91 9053149810"],
+    phones: ["+91 9053149810"],
     email: "vishnusoftwaretech@gmail.com",
   },
 };
