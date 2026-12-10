@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="56" fill="#3A0F1C" />
+  <circle cx="60" cy="60" r="52" fill="none" stroke="#C9A45C" stroke-width="3" stroke-dasharray="3 6" />
+  <circle cx="60" cy="60" r="45" fill="#5B1B2D" />
+  <text x="36" y="72" text-anchor="middle" fill="#E6C88B" font-family="Georgia, serif" font-size="34" font-weight="700">D</text>
+  <text x="60" y="66" text-anchor="middle" fill="#C9A45C" font-family="Georgia, serif" font-size="20">&amp;</text>
+  <text x="84" y="76" text-anchor="middle" fill="#E6C88B" font-family="Georgia, serif" font-size="34" font-weight="700">S</text>
+</svg>
