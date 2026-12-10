@@ -431,7 +431,7 @@ const SlideSection = ({
 );
 
 export default function App() {
-  const [lang, setLang] = useState<"mr" | "en">("mr");
+  const [lang, setLang] = useState<"mr" | "en">("en");
   const [stage, setStage] = useState<"door" | "curtain" | "intro" | "card">("door");
   const [openingDoor, setOpeningDoor] = useState(false);
   const [partingCurtains, setPartingCurtains] = useState(false);
