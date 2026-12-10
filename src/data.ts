@@ -312,7 +312,7 @@ export const wedding = {
     ringTemplate: "images/templeate.jpg",
     engagementCouple: "images/Engement.avif",
     haldiCouple: "images/Haldi.jpg",
-    handsUnion: "images/hands images.jpg",
+    handsUnion: "images/hands images.png",
     baraat: "images/Baarat.jpg",
     mangalashtakBg: "images/Manglasthak.jpg",
     antarpatCouple: "images/Antarpath.jpg",
